@@ -1,0 +1,2 @@
+{"alert": "HealthApiNoTargets", "status": "firing"}
+{"alert": "HealthApiNoTargets", "status": "resolved"}

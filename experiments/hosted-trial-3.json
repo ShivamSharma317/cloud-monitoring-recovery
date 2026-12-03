@@ -1,0 +1,18 @@
+{
+  "baseline_http": 200,
+  "replacement": {
+    "ready_before": 2,
+    "ready_after": 2,
+    "replacement_seconds": 2.52
+  },
+  "scale_up_seconds": 2.28,
+  "failed_image_detected_seconds": 2.39,
+  "rollback_seconds": 0.43,
+  "selector_failure_seconds": 0.09,
+  "outage_http": 0,
+  "alert_detection_seconds": 96.9,
+  "endpoints_restored_seconds": 2.54,
+  "http_recovery_seconds": 2.8,
+  "alert_resolved_seconds_since_restore": 14.84,
+  "successful_load_requests": 40
+}

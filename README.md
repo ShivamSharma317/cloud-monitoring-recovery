@@ -42,4 +42,21 @@ Use the [incident runbook](docs/incident-runbook.md) for controlled experiments.
 
 ## Measured recovery
 
-In one verified kind trial, Kubernetes replaced a deleted pod in **3.74 s**, and service HTTP recovered **2.78 s** after restoring replicas from zero. The receiver recorded both firing and resolved notifications. [Experiment timings and raw records](experiments/failure_test_results.md)
+Across three verified kind trials, median deleted-pod replacement was **2.73 s** (2.52–3.74 s), and median HTTP recovery was **2.78 s** (2.78–2.80 s) after restoring replicas from zero. The receiver recorded both firing and resolved notifications. [Experiment timings and raw records](experiments/failure_test_results.md)
+
+## Reproduce the acceptance experiment
+
+Use a disposable `kind-devops-lab` cluster with the API and this stack installed. The experiment deliberately interrupts this lab's API and restores its original replica count, image and selector.
+
+```bash
+kubectl --context kind-devops-lab -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 19090:9090
+# In another terminal, from this repository:
+python3 scripts/experiments.py --run-local-lab > trial.json
+kubectl --context kind-devops-lab -n monitoring logs deploy/incident-receiver --tail=80
+```
+
+The hosted evidence was produced on the `verification/integrated-lab` branch, which contains the acceptance workflow and a snapshot of the tested API. It avoids requiring cross-repository credentials for the private repositories. That snapshot is test input; ongoing application development belongs in Project 2.
+
+![Six panels backed by live Prometheus data](docs/grafana.png)
+
+See the [file guide](docs/file-guide.md) for each configuration file and diagnostic script.
