@@ -32,9 +32,15 @@ with open('/tmp/grafana-forward.log', 'w') as log:
             page = context.new_page()
             page.goto(base + '/d/portfolio-health-api/health-api-infrastructure?from=now-15m&to=now&kiosk', wait_until='networkidle')
             page.get_by_text('95th percentile request duration', exact=True).wait_for(timeout=60000)
-            page.wait_for_timeout(8000)
+            for attempt in range(24):
+                page.wait_for_timeout(5000)
+                if page.get_by_text('No data', exact=True).count() == 0:
+                    break
+                page.reload(wait_until='networkidle')
+            assert page.get_by_text('No data', exact=True).count() == 0, 'Dashboard has empty panels'
             page.screenshot(path='grafana.png', full_page=True)
             browser.close()
     finally:
         forward.terminate()
         forward.wait(timeout=10)
+
