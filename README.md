@@ -60,3 +60,13 @@ The hosted evidence was produced on the `verification/integrated-lab` branch, wh
 ![Six panels backed by live Prometheus data](docs/grafana.png)
 
 See the [file guide](docs/file-guide.md) for each configuration file and diagnostic script.
+
+## Slow nested VM
+
+If Grafana's first database initialization exceeds its normal health-check window, use the optional local override after the standard installation:
+
+```bash
+helm upgrade monitoring prometheus-community/kube-prometheus-stack --version 94.4.0 --kube-context kind-devops-lab --namespace monitoring -f monitoring/values.yaml -f monitoring/values-slow-vm.yaml --wait --timeout 15m
+```
+
+This allows up to ten minutes for startup before liveness checking begins and avoids running two Grafana replicas during an update. Grafana can be briefly unavailable during that update. It does not change application alert thresholds or the hosted experiment configuration. The nested VM is substantially slower than the hosted runner; allow initialization to finish before opening the dashboard.

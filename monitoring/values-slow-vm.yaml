@@ -1,0 +1,16 @@
+﻿# Optional override for the resource-constrained nested VM.
+grafana:
+  startupProbe:
+    httpGet:
+      path: /api/health
+      port: grafana
+    failureThreshold: 60
+    periodSeconds: 10
+    timeoutSeconds: 10
+  readinessProbe:
+    timeoutSeconds: 10
+  deploymentStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1

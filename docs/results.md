@@ -19,3 +19,5 @@ The VM uses four virtual CPUs and 5.5 GiB RAM. Concurrent build and monitoring s
 Three independent hosted trials passed. Median pod replacement was 2.73 seconds (range 2.52–3.74), median missing-target detection 97.15 seconds (96.90–113.01), and median HTTP recovery 2.78 seconds (2.78–2.80). All three trials recorded firing and resolved notifications; 120/120 bounded load requests succeeded.
 
 The [final run](https://github.com/ShivamSharma317/cloud-monitoring-recovery/actions/runs/47124074336) checked every dashboard query and rejected screenshots with empty panels before capturing [Grafana](grafana.png). [Panel samples](panel-samples.json) preserve the associated measurements. The complete experiment table records methods, individual trials and ranges.
+
+Local restoration finished with Grafana 3/3 ready and zero restarts under the optional slow-VM startup override. In-cluster checks returned HTTP 200 from both Grafana `/api/health` and the application `/health`. The override allows bounded initialization and does not change alert thresholds or the hosted experiment setup.
