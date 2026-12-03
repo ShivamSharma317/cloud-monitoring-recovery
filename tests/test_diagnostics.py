@@ -28,3 +28,8 @@ def test_zero_replicas():
     with patch.object(incident_report, "kubectl", side_effect=['{"spec":{"replicas":0},"status":{}}',
                                                              '{"items":[]}', '{"items":[]}']):
         assert incident_report.collect()["available"] == 0
+
+
+def test_log_summary_omits_request_data():
+    raw = 'INFO: 127.0.0.1:1234 - "GET /private?token=omit HTTP/1.1" 404 Not Found'
+    assert incident_report.summarize_logs(raw) == {"sampled_lines": 1, "http_status_counts": {"404": 1}}

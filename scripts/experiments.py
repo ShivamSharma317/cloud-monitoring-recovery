@@ -31,6 +31,16 @@ def endpoints():
                for item in slices["items"] for e in item.get("endpoints", []))
 
 
+def service_http():
+    probe = (
+        "from urllib.request import urlopen\n"
+        "try:\n print(urlopen('http://health-api.default.svc:8000/health',timeout=2).status)\n"
+        "except OSError:\n print(0)"
+    )
+    return int(kubectl("exec", "deploy/incident-receiver", "--", "/usr/bin/python", "-c",
+                       probe, namespace="monitoring").strip())
+
+
 def patch_selector(selector):
     kubectl("patch", "svc/health-api", "--type=json", "-p", json.dumps([
         {"op": "replace", "path": "/spec/selector", "value": selector}]))
@@ -49,7 +59,9 @@ def run():
     selector = json.loads(kubectl("get", "svc/health-api", "-o", "json"))["spec"]["selector"]
     if not query('up{service="health-api"} == 1'):
         raise RuntimeError("Prometheus must report a healthy app target")
-    results = {}
+    results = {"baseline_http": service_http()}
+    if results["baseline_http"] != 200:
+        raise RuntimeError("Baseline HTTP probe failed")
     replacement = subprocess.check_output([sys.executable, str(Path(__file__).with_name("recovery_test.py"))], text=True, timeout=150)
     results["replacement"] = json.loads(replacement)
     try:
@@ -83,6 +95,9 @@ def run():
         start = time.monotonic()
         scale(0)
         wait_for(lambda: endpoints() == 0, 60)
+        results["outage_http"] = service_http()
+        if results["outage_http"] == 200:
+            raise RuntimeError("Outage probe unexpectedly succeeded")
         wait_for(lambda: bool(query(alert)), 480)
         results["alert_detection_seconds"] = round(time.monotonic() - start, 2)
     finally:
@@ -90,6 +105,8 @@ def run():
         scale(count)
         wait_for(lambda: endpoints() == count, 120)
         results["endpoints_restored_seconds"] = round(time.monotonic() - start, 2)
+        wait_for(lambda: service_http() == 200, 60)
+        results["http_recovery_seconds"] = round(time.monotonic() - start, 2)
     wait_for(lambda: not query(alert), 180)
     results["alert_resolved_seconds_since_restore"] = round(time.monotonic() - start, 2)
     # Start a new port-forward after outage; the previous backing pod was removed.
@@ -106,6 +123,8 @@ def run():
                     return False
             wait_for(healthy, 20)
             results["successful_load_requests"] = sum(healthy() for _ in range(40))
+            if results["successful_load_requests"] != 40:
+                raise RuntimeError("Controlled load included unsuccessful requests")
         finally:
             forward.terminate()
     return results

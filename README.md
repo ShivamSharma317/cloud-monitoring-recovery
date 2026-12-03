@@ -36,6 +36,6 @@ python scripts/incident_report.py
 kubectl --context kind-devops-lab -n default port-forward svc/health-api 8000:8000
 ```
 
-In a second terminal, run `python3 scripts/health_monitor.py` for timestamped observations. The reporter checks the context before every kubectl call, limits log collection, and exports event reasons and log counts. The health monitor exits with an error when consecutive failures reach its threshold or its final sample is unhealthy.
+In a second terminal, run `python3 scripts/health_monitor.py` for timestamped observations. The reporter checks the context before every kubectl call, limits log collection, and exports event reasons and bounded HTTP status counts. The health monitor exits with an error when consecutive failures reach its threshold or its final sample is unhealthy.
 
 Use the [incident runbook](docs/incident-runbook.md) for controlled experiments. Kubernetes replaces pods. The Python scripts observe, diagnose and time the lab. For cleanup, review the monitoring resources and Helm release, uninstall the release and remove only project-owned objects after evidence is saved. Inspect retained storage and CRDs. Delete the shared kind cluster only when both projects are finished. See [results](docs/results.md) and [experiment status](experiments/failure_test_results.md).
