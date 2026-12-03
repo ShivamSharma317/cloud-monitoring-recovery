@@ -1,0 +1,38 @@
+name: Integrated portfolio acceptance
+on: push
+permissions: {contents: read}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: devops-lab
+      - name: Build and verify rollout
+        working-directory: verification/api
+        run: |
+          docker build -t health-api:1.0 .
+          bash scripts/deploy.sh 1.0
+      - name: Install observability
+        run: bash scripts/install.sh
+      - name: Measure recovery
+        run: |
+          set -euo pipefail
+          svc=$(kubectl -n monitoring get services -o json | jq -r '.items[] | select(.spec.clusterIP!="None" and any(.spec.ports[]; .port==9090)) | .metadata.name' | head -1)
+          kubectl -n monitoring port-forward "svc/$svc" 19090:9090 >/tmp/prom.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..80}; do
+            if curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=up{service="health-api"} == 1' | jq -e '.data.result|length>0'; then break; fi
+            sleep 3
+          done
+          python scripts/experiments.py --run-local-lab | tee trial.json
+          kubectl -n monitoring logs deploy/incident-receiver --tail=80 | grep HealthApi | tee receiver.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: recovery-evidence
+          path: |
+            trial.json
+            receiver.txt
