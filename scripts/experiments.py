@@ -28,7 +28,7 @@ def query(expr):
 def endpoints():
     slices = json.loads(kubectl("get", "endpointslices", "-l", "kubernetes.io/service-name=health-api", "-o", "json"))
     return sum(e.get("conditions", {}).get("ready") is True
-               for item in slices["items"] for e in item.get("endpoints", []))
+               for item in slices["items"] for e in (item.get("endpoints") or []))
 
 
 def service_http():
