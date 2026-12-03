@@ -1,0 +1,25 @@
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    scrapeInterval: 30s
+    evaluationInterval: 15s
+grafana:
+  service: {type: ClusterIP}
+alertmanager:
+  config:
+    global: {resolve_timeout: 2m}
+    route:
+      receiver: discard
+      group_by: [alertname]
+      group_wait: 5s
+      group_interval: 10s
+      repeat_interval: 1h
+      routes:
+        - receiver: portfolio
+          matchers: ['team="portfolio"']
+    receivers:
+      - name: discard
+      - name: portfolio
+        webhook_configs:
+          - url: http://incident-receiver.monitoring.svc:8080/
+            send_resolved: true

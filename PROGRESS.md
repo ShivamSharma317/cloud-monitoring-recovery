@@ -1,6 +1,6 @@
 # Progress
 
-- [x] Initialize local repository on main.
-- [ ] Verify shared Ubuntu toolchain and Docker.
-- [ ] Implement and test project milestones from the portfolio guide.
-- [ ] Document measured results and reproduction steps.
+- [x] Implemented monitoring values, ServiceMonitor, PrometheusRule, local notification receiver and six-panel dashboard.
+- [x] Rendered chart 94.4.0 and parsed 136 objects. Parsed the project manifests.
+- [x] Verified four Python tests and tested synthetic firing and resolved notification payloads locally.
+- [ ] Verify the stack, six panels, real alerts and recovery experiments in a live kind cluster.

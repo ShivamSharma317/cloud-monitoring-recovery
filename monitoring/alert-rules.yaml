@@ -1,0 +1,46 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: health-api
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  groups:
+    - name: portfolio
+      rules:
+        - alert: HealthApiTargetDown
+          expr: >-
+            up{namespace="default",service="health-api"} == 0
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: TargetDown"}
+        - alert: HealthApiNoTargets
+          expr: >-
+            absent(up{namespace="default",service="health-api"})
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: NoTargets"}
+        - alert: HealthApiMissingReplicas
+          expr: >-
+            kube_deployment_status_replicas_available{namespace="default",deployment="health-api"} < kube_deployment_spec_replicas{namespace="default",deployment="health-api"}
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: MissingReplicas"}
+        - alert: HealthApiHighCPU
+          expr: >-
+            (sum(rate(container_cpu_usage_seconds_total{namespace="default",container="health-api"}[5m])) / sum(kube_pod_container_resource_limits{namespace="default",container="health-api",resource="cpu"})) > 0.85
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: HighCPU"}
+        - alert: HealthApiHighMemory
+          expr: >-
+            (sum(container_memory_working_set_bytes{namespace="default",container="health-api"}) / sum(kube_pod_container_resource_limits{namespace="default",container="health-api",resource="memory"})) > 0.85
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: HighMemory"}
+        - alert: HealthApiHighErrorRate
+          expr: >-
+            ((sum(rate(portfolio_requests_total{namespace="default",service="health-api",status=~"5.."}[5m])) or vector(0)) / clamp_min(sum(rate(portfolio_requests_total{namespace="default",service="health-api"}[5m])), 0.001)) > 0.05 and (sum(rate(portfolio_requests_total{namespace="default",service="health-api"}[5m]))) > 1
+          for: 1m
+          labels: {team: portfolio, severity: warning}
+          annotations: {summary: "Health API: HighErrorRate"}

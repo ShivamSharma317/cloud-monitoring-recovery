@@ -1,7 +1,41 @@
-# cloud-monitoring-recovery
+# Health API monitoring and recovery
 
-Monitor the FastAPI service with Prometheus and Grafana, then measure alert detection and recovery during local failures.
+The Prometheus Operator discovers the Project 2 Service through a ServiceMonitor. Prometheus evaluates six alert rules and Grafana displays six panels. Alertmanager sends firing and resolved notifications to a cluster-local receiver that records only alert name and state.
 
-## Status
+```mermaid
+flowchart LR
+  API[Two health-api replicas] -->|HTTP metrics| P[Prometheus]
+  K[Kubernetes state and resource metrics] --> P
+  P --> G[Grafana dashboard]
+  P --> A[Alertmanager]
+  A --> R[Local incident receiver]
+```
 
-Environment setup is in progress. See [milestones](PROGRESS.md).
+## Setup
+
+Use the trusted `kind-devops-lab` context with the Project 2 application already running. The receiver reuses the loaded `health-api:1.0` image. From Ubuntu in this repository:
+
+```bash
+bash scripts/install.sh
+kubectl --context kind-devops-lab -n monitoring get pods,svc
+kubectl --context kind-devops-lab -n monitoring port-forward svc/monitoring-grafana 3000:80
+```
+
+The installer pins kube-prometheus-stack 94.4.0, provisions the receiver code as a ConfigMap, applies the scrape and alert definitions, and imports the dashboard through Grafana's dashboard sidecar. Retention is six hours. The receiver is a ClusterIP service. Obtain Grafana's generated credentials privately from the local Kubernetes Secret. Stop a foreground port-forward with Ctrl+C.
+
+## Interpret the dashboard
+
+The CPU and memory panels divide usage by the app's configured limits. Available and desired replicas are separate series. The API supplies request rate, the fraction of requests returning a 5xx status, and a histogram-based 95th percentile latency. Open the dashboard titled **Health API infrastructure**. The Kubernetes signals require a live cluster and labeled metrics.
+
+## Verify and exercise
+
+```bash
+source ~/devops-portfolio/.venv/bin/activate
+python -m pytest -q
+python scripts/incident_report.py
+kubectl --context kind-devops-lab -n default port-forward svc/health-api 8000:8000
+```
+
+In a second terminal, run `python3 scripts/health_monitor.py` for timestamped observations. The reporter checks the context before every kubectl call, limits log collection, and exports event reasons and log counts. The health monitor exits with an error when consecutive failures reach its threshold or its final sample is unhealthy.
+
+Use the [incident runbook](docs/incident-runbook.md) for controlled experiments. Kubernetes replaces pods. The Python scripts observe, diagnose and time the lab. For cleanup, review the monitoring resources and Helm release, uninstall the release and remove only project-owned objects after evidence is saved. Inspect retained storage and CRDs. Delete the shared kind cluster only when both projects are finished. See [results](docs/results.md) and [experiment status](experiments/failure_test_results.md).

@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: incident-receiver, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: incident-receiver}}
+  template:
+    metadata: {labels: {app: incident-receiver}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: webhook
+          image: health-api:1.0
+          imagePullPolicy: IfNotPresent
+          command: [python, /config/receiver.py]
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts: [{name: config, mountPath: /config, readOnly: true}]
+      volumes: [{name: config, configMap: {name: receiver-code}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: incident-receiver, namespace: monitoring}
+spec:
+  selector: {app: incident-receiver}
+  ports: [{port: 8080, targetPort: 8080}]
