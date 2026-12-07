@@ -1,0 +1,2 @@
+# Diagnostic scripts use only Python's standard library.
+pytest==9.2.0

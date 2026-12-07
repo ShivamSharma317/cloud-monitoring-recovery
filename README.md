@@ -13,7 +13,7 @@ flowchart LR
 
 ## Setup
 
-Use the trusted `kind-devops-lab` context with the Project 2 application already running. The receiver reuses the loaded `health-api:1.0` image. From Ubuntu in this repository:
+Prerequisites: Ubuntu Linux or WSL, Python 3, Docker, kind, kubectl and Helm. The tested toolchain used kind 0.33.0, kubectl 1.37.2 and Helm 4.3.2. Complete the [Project 2 deployment](https://github.com/ShivamSharma317/secure-cicd-kubernetes#build-scan-and-deploy) first. Use the trusted `kind-devops-lab` context with the Project 2 application already running. The receiver reuses the loaded `health-api:1.0` image. From Ubuntu in this repository:
 
 ```bash
 bash scripts/install.sh
@@ -30,7 +30,9 @@ The CPU and memory panels divide usage by the app's configured limits. Available
 ## Verify and exercise
 
 ```bash
-source ~/devops-portfolio/.venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python scripts/incident_report.py
 kubectl --context kind-devops-lab -n default port-forward svc/health-api 8000:8000
